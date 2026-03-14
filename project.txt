@@ -1,0 +1,13 @@
+we have made the cli based encryption this far that works perfectly well
+
+( MY professor has asked me to make gui based same thing )
+
+like an application with some uer interface ( and when we click some sort of icon it will open an (code / program ) user friendly interface ) 
+
+i need suggestion what more feature could we add to this 
+
+like login auth user login admin like ( yes or no ) or something else 
+
+( if you could improve my idea what would you do )
+
+what sort of ( tools / application / software ) we need to make it happen

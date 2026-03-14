@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>File Encryption Tool</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2em;
+        }
+        .header h1 {
+            margin: 0;
+        }
+        .header-links {
+            display: flex;
+            gap: 15px;
+        }
+        .header-links a {
+            color: #667eea;
+            text-decoration: none;
+            font-size: 14px;
+        }
+        .header-links a:hover {
+            text-decoration: underline;
+        }
+        .form-group {
+            margin-bottom: 25px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 600;
+        }
+        input[type="file"], input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        input[type="file"]:focus, input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        .btn-group {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+        }
+        button {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .btn-encrypt {
+            background: #4caf50;
+            color: white;
+        }
+        .btn-decrypt {
+            background: #f44336;
+            color: white;
+        }
+        .status {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            display: none;
+        }
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .download-link {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 10px 20px;
+            background: #667eea;
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+            transition: background 0.3s;
+        }
+        .download-link:hover {
+            background: #5568d3;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔐 File Encryption Tool</h1>
+            <div class="header-links">
+                {% if user.role == 'admin' %}
+                <a href="{{ url_for('admin_page') }}">Admin</a>
+                {% endif %}
+                <a href="{{ url_for('logout') }}">Logout ({{ user.username }})</a>
+            </div>
+        </div>
+        
+        <form id="encryptForm">
+            <div class="form-group">
+                <label for="file">Select File:</label>
+                <input type="file" id="file" name="file" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="key">Enter Key (number):</label>
+                <input type="text" id="key" name="key" placeholder="Enter numeric key" required>
+            </div>
+            
+            <div class="btn-group">
+                <button type="button" class="btn-encrypt" onclick="encryptFile()" id="encryptBtn">🔒 Encrypt</button>
+                <button type="button" class="btn-decrypt" onclick="decryptFile()" id="decryptBtn">🔓 Decrypt</button>
+            </div>
+        </form>
+        
+        <div id="status" class="status"></div>
+    </div>
+    
+    <script>
+        function showStatus(message, isSuccess, downloadFilename = null) {
+            const status = document.getElementById('status');
+            status.textContent = message;
+            status.className = 'status ' + (isSuccess ? 'success' : 'error');
+            status.style.display = 'block';
+            
+            const existingLink = status.querySelector('.download-link');
+            if (existingLink) {
+                existingLink.remove();
+            }
+            
+            if (isSuccess && downloadFilename) {
+                const link = document.createElement('a');
+                link.href = '/download/' + downloadFilename;
+                link.className = 'download-link';
+                link.textContent = '⬇ Download ' + downloadFilename;
+                link.download = downloadFilename;
+                status.appendChild(document.createElement('br'));
+                status.appendChild(link);
+            }
+        }
+        
+        function setButtonsDisabled(disabled) {
+            document.getElementById('encryptBtn').disabled = disabled;
+            document.getElementById('decryptBtn').disabled = disabled;
+        }
+        
+        function encryptFile() {
+            const formData = new FormData();
+            const fileInput = document.getElementById('file');
+            const keyInput = document.getElementById('key');
+            
+            if (!fileInput.files[0]) {
+                showStatus('Please select a file', false);
+                return;
+            }
+            
+            if (!keyInput.value || !keyInput.value.match(/^\d+$/)) {
+                showStatus('Key must be a number', false);
+                return;
+            }
+            
+            formData.append('file', fileInput.files[0]);
+            formData.append('key', keyInput.value);
+            
+            setButtonsDisabled(true);
+            showStatus('Encrypting... Please wait', true);
+            
+            fetch('/encrypt', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                setButtonsDisabled(false);
+                showStatus(data.message, data.success, data.filename);
+            })
+            .catch(error => {
+                setButtonsDisabled(false);
+                showStatus('Error: ' + error.message, false);
+            });
+        }
+        
+        function decryptFile() {
+            const formData = new FormData();
+            const fileInput = document.getElementById('file');
+            const keyInput = document.getElementById('key');
+            
+            if (!fileInput.files[0]) {
+                showStatus('Please select a file', false);
+                return;
+            }
+            
+            if (!keyInput.value || !keyInput.value.match(/^\d+$/)) {
+                showStatus('Key must be a number', false);
+                return;
+            }
+            
+            formData.append('file', fileInput.files[0]);
+            formData.append('key', keyInput.value);
+            
+            setButtonsDisabled(true);
+            showStatus('Decrypting... Please wait', true);
+            
+            fetch('/decrypt', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                setButtonsDisabled(false);
+                showStatus(data.message, data.success, data.filename);
+            })
+            .catch(error => {
+                setButtonsDisabled(false);
+                showStatus('Error: ' + error.message, false);
+            });
+        }
+    </script>
+</body>
+</html>

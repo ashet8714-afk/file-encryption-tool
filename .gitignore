@@ -1,0 +1,30 @@
+# Database (contains user credentials)
+users.db
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Virtual Environment
+venv/
+env/
+ENV/
+
+# Uploads folder (web app)
+uploads/
+*.encrypted
+*_encrypted.*
+*_decrypted.*
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
